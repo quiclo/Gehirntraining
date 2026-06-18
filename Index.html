@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="de"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WürfelMathe © 2026</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f4f4f4;margin:0;padding:10px;text-align:center}
+h1{color:#1e3a8a}
+.top{display:flex;justify-content:center;gap:20px;flex-wrap:wrap;font-weight:bold}
+.ball,.dice{width:56px;height:56px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px}
+.ball{border-radius:50%;background:#fbbf24}
+.dice{background:#fff;border:2px solid #999;border-radius:10px;cursor:pointer}
+.used{background:#999 !important;color:#fff;opacity:.5;cursor:not-allowed}
+.hit{background:#22c55e !important;color:white}
+.modeBtn{background:#d1d5db;border:none;border-radius:8px;font-weight:bold}
+.activeMode{background:#f59e0b !important;color:#fff;border:3px solid #92400e}
+details{max-width:420px;width:420px;margin:15px auto;text-align:left;background:white;padding:12px;border-radius:10px}
+summary{cursor:pointer;font-weight:bold}
+button{padding:10px 14px;margin:3px;font-size:16px;border-radius:10px}
+.row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+#expr,#results{background:#fff;border:1px solid #bbb;border-radius:8px;padding:10px;max-width:420px;width:420px;margin:10px auto;min-height:24px}
+.inputStd{width:180px;height:38px;font-size:16px;border-radius:10px;box-sizing:border-box;text-align:center;vertical-align:middle}
+.buttonStd{width:180px;height:38px;font-size:16px;border-radius:10px;box-sizing:border-box;vertical-align:middle}
+.formRow{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap}
+
+</style>
+</head>
+<body>
+
+<h1>WÜRFELMATHE</h1>
+<div style="font-size:18px;font-weight:bold;color:#444;margin-top:-8px;margin-bottom:10px">
+🧠 Gehirntraining
+</div>
+<div class="formRow" style="margin:10px 0">
+<input id="playerName" class="inputStd" placeholder="Spielername">
+<button class="buttonStd" onclick="savePlayer()">💾 Speichern</button>
+<div id="playerInfo" style="font-weight:bold;margin-top:6px"></div>
+</div>
+
+<div class="top">
+<div>Treffer: <span id="hits">2</span>/6</div>
+<div>Modus: <span id="mode">Bronze</span></div><div>Punkte: <span id="points">0</span></div><div>Zeit: <span id="timer">00:40</span></div>
+</div>
+
+<div>
+<button id="bronzeBtn" class="modeBtn activeMode" onclick="setMode(49,'Bronze',this)">🥉 Bronze 1-49</button>
+<button id="silberBtn" class="modeBtn" onclick="setMode(100,'Silber',this)">🥈 Silber 1-100</button>
+<button id="goldBtn" class="modeBtn" onclick="setMode(144,'Gold',this)">🥇 Gold 1-144</button>
+</div>
+
+<details>
+<summary><b>📖 Spielanleitung anzeigen</b></summary>
+<p><b>Ziel:</b> Alle 6 Zielzahlen mit den Würfelzahlen erreichen.</p>
+<p>Erlaubt sind nur  +  −  ×  ÷ (keine Klammerrechnung!).</p>
+<p>Jeder Würfel darf pro Rechenweg nur einmal verwendet werden.</p>
+<p><b>Zahlen = Bronze:</b> 1–49 &nbsp; <b>Silber:</b> 1–100 &nbsp; <b>Gold:</b> 1–144</p>
+<p>Treffer werden grün markiert.</p>
+<p>Nach einem Treffer erfolgt automatisch ein Reset des Rechenweges.</p>
+<p>🎉 6 Treffer = JACKPOT</p>
+
+
+<p><b>🏆 Punktewertung</b></p>
+<p>+ = 1 Punkt</p>
+<p>- = 1 Punkt</p>
+<p>× = 3 Punkte</p>
+<p>÷ = 3 Punkte</p>
+<p>Direkttreffer durch vorhandene Würfelzahl = 0 Punkte</p>
+<p>Alle Punkte der 6 Zielzahlen werden zu einer Gesamtpunktzahl addiert.</p><p>Multiplikation mit 1 erhält keine Punkte.</p><p>Division durch 1 erhält keine Punkte.</p>
+
+
+<p style="margin-top:20px;text-align:center">
+Fritz Deckert Germany © 2026
+</p>
+</details>
+
+<div id="comboInfo" style="font-weight:bold;margin:10px 0">Kombi-Nr.: 2.419.043</div>
+<div class="formRow" style="margin:10px 0">
+<input id="comboInput" type="number" class="inputStd" placeholder="Kombi-Nr.">
+<button class="buttonStd" onclick="applyCombo()">📌 Übernehmen</button>
+<button class="buttonStd" onclick="showHistory()">📜 Historie</button>
+<button class="buttonStd" onclick="showRanking()">🏆 Bestenliste</button>
+</div>
+<div class="row" id="targets"><div class="ball hit" id="target0">2</div><div class="ball hit" id="target1">8</div><div class="ball" id="target2">11</div><div class="ball" id="target3">20</div><div class="ball" id="target4">23</div><div class="ball" id="target5">41</div></div>
+<div class="row" id="diceRow"><div class="dice" data-used="0">6</div><div class="dice" data-used="0">8</div><div class="dice" data-used="0">4</div><div class="dice" data-used="0">4</div><div class="dice" data-used="0">2</div><div class="dice" data-used="0">3</div></div>
+
+<div id="expr">Rechenweg...</div>
+
+<div>
+<button style="width:60px" onclick="addOp('+')">+</button>
+<button style="width:60px" onclick="addOp('-')">-</button>
+<button style="width:60px" onclick="addOp('*')">×</button>
+<button style="width:60px" onclick="addOp('/')">÷</button>
+</div>
+
+<div>
+<button onclick="checkExpr()">✅ PRÜFEN</button>
+<button onclick="resetExpr()">❌ RESET</button>
+<button onclick="newRound()">🔄 NEUE RUNDE</button>
+<button onclick="autoSolve()">🤖 LÖSUNGEN</button>
+</div>
+
+<div id="results"></div>
+
+<script>
+
+function savePlayer(){
+ let n=document.getElementById('playerName').value.trim();
+ if(!n) return;
+ localStorage.setItem('wm_player',n);
+ document.getElementById('playerInfo').textContent='Spieler: '+n;
+}
+
+function loadPlayer(){
+ let n=localStorage.getItem('wm_player')||'';
+ document.getElementById('playerName').value=n;
+ if(n) document.getElementById('playerInfo').textContent='Spieler: '+n;
+}
+
+function loadHistoryEntry(idx){
+ let hist=JSON.parse(localStorage.getItem('wm_history')||'[]');
+ let h=hist[idx];
+ if(!h) return;
+ if(h.mode==='Bronze') setMode(49,'Bronze',document.getElementById('bronzeBtn'));
+ if(h.mode==='Silber') setMode(100,'Silber',document.getElementById('silberBtn'));
+ if(h.mode==='Gold') setMode(144,'Gold',document.getElementById('goldBtn'));
+ document.getElementById('comboInput').value=h.combo;
+ applyCombo();
+}
+
+function deleteHistoryEntry(idx){
+ let hist=JSON.parse(localStorage.getItem('wm_history')||'[]');
+ let h=hist[idx];
+ if(!h) return;
+
+ let mode=(h.mode||'').toLowerCase();
+ let key='wm_rank_'+mode;
+ let ranks=JSON.parse(localStorage.getItem(key)||'[]');
+
+ ranks=ranks.filter(r=>
+ !(String(r.player||'')===String(h.player||'') &&
+   String(r.combo||'')===String(h.combo||'') &&
+   String(r.points||'')===String(h.points||'') &&
+   String(r.time||'')===String(h.time||''))
+ );
+
+ localStorage.setItem(key,JSON.stringify(ranks));
+
+ hist.splice(idx,1);
+ localStorage.setItem('wm_history',JSON.stringify(hist));
+ showHistory();
+}
+
+function clearHistory(){
+ if(!confirm('Historie und alle Bestenlisten-Einträge wirklich löschen?')) return;
+ localStorage.removeItem('wm_history');
+ localStorage.removeItem('wm_rank_bronze');
+ localStorage.removeItem('wm_rank_silber');
+ localStorage.removeItem('wm_rank_gold');
+ showHistory();
+}
+
+
+
+
+function saveRanking(){
+ let mode=document.getElementById('mode').textContent.toLowerCase();
+ let key='wm_rank_'+mode;
+ let arr=JSON.parse(localStorage.getItem(key)||'[]');
+
+ arr.push({
+   player: localStorage.getItem('wm_player')||'Unbekannt',
+   points: points,
+   time: document.getElementById('timer').textContent,
+   combo: currentCombo,
+   date: new Date().toLocaleDateString('de-DE')
+ });
+
+ localStorage.setItem(key,JSON.stringify(arr));
+}
+
+let rankingCol='points';
+let rankingDir='desc';
+
+function sortRanking(col){
+ if(rankingCol===col){
+   rankingDir = rankingDir==='asc' ? 'desc' : 'asc';
+ } else {
+   rankingCol = col;
+   rankingDir = (col==='player' || col==='date') ? 'asc' : 'desc';
+ }
+ showRanking();
+}
+
+function showRanking(){
+ let out='<h3>🏆 Bestenlisten</h3>';
+
+ ['bronze','silber','gold'].forEach(mode=>{
+   let arr=JSON.parse(localStorage.getItem('wm_rank_'+mode)||'[]');
+
+   arr.sort((a,b)=>{
+      let v=0;
+      switch(rankingCol){
+        case 'platz': v=0; break;
+        case 'player': v=(a.player||'').localeCompare(b.player||''); break;
+        case 'points': v=(a.points||0)-(b.points||0); break;
+        case 'time': v=(a.time||'').localeCompare(b.time||''); break;
+        case 'combo': v=(a.combo||0)-(b.combo||0); break;
+        case 'date': v=(a.date||'').localeCompare(b.date||''); break;
+      }
+      return rankingDir==='asc' ? v : -v;
+   });
+
+   out+='<b>'+mode.toUpperCase()+'</b><br>';
+   out+='<table style="margin:auto;border-collapse:collapse">';
+   out+='<tr>'+
+   '<th style="border:1px solid #999;padding:4px;cursor:pointer" onclick="sortRanking(\'player\')">Spieler'+(rankingCol==='player'?(rankingDir==='asc'?' ▲':' ▼'):'')+'</th>'+
+   '<th style="border:1px solid #999;padding:4px;cursor:pointer" onclick="sortRanking(\'points\')">Punkte'+(rankingCol==='points'?(rankingDir==='asc'?' ▲':' ▼'):'')+'</th>'+
+   '<th style="border:1px solid #999;padding:4px;cursor:pointer" onclick="sortRanking(\'time\')">Zeit'+(rankingCol==='time'?(rankingDir==='asc'?' ▲':' ▼'):'')+'</th>'+
+   '<th style="border:1px solid #999;padding:4px;cursor:pointer" onclick="sortRanking(\'combo\')">Kombi-Nr.'+(rankingCol==='combo'?(rankingDir==='asc'?' ▲':' ▼'):'')+'</th>'+
+   '<th style="border:1px solid #999;padding:4px;cursor:pointer" onclick="sortRanking(\'date\')">Datum'+(rankingCol==='date'?(rankingDir==='asc'?' ▲':' ▼'):'')+'</th>'+
+   '</tr>';
+
+   arr.forEach((r,i)=>{
+      out+='<tr><td style="border:1px solid #999;padding:4px">'+r.player+'</td><td style="border:1px solid #999;padding:4px">'+r.points+'</td><td style="border:1px solid #999;padding:4px">'+r.time+'</td><td style="border:1px solid #999;padding:4px">'+r.combo+'</td><td style="border:1px solid #999;padding:4px">'+r.date+'</td></tr>';
+   });
+
+   out+='</table><br>';
+ });
+
+ document.getElementById('results').innerHTML=out;
+}
+
+let maxTarget=49;
+let targets=[],dice=[];
+let hits=0;
+
+
+let currentCombo=1;
+
+function nCk(n,k){
+ if(k<0||k>n) return 0;
+ if(k===0||k===n) return 1;
+ k=Math.min(k,n-k);
+ let r=1;
+ for(let i=1;i<=k;i++) r=r*(n-k+i)/i;
+ return Math.round(r);
+}
+
+function combo(idx,maxN){
+ let r=[],x=idx-1,s=1;
+ for(let k=6;k>=1;k--){
+   for(let j=s;j<=maxN;j++){
+      let c=nCk(maxN-j,k-1);
+      if(x<c){ r.push(j); s=j+1; break; }
+      x-=c;
+   }
+ }
+ return r;
+}
+
+
+let points=0;
+let startTime=0;
+let timerInt=null;
+
+function startTimer(){
+ clearInterval(timerInt);
+ startTime=Date.now();
+ timerInt=setInterval(()=>{
+   let s=Math.floor((Date.now()-startTime)/1000);
+   let m=Math.floor(s/60);
+   s=s%60;
+   document.getElementById('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+ },1000);
+}
+
+function stopTimer(){ clearInterval(timerInt); }
+
+function calcPoints(expr){
+ let p=0;
+ let parts=expr.match(/\d+|[+\-*/]/g)||[];
+ for(let i=0;i<parts.length;i++){
+  let op=parts[i];
+  if(op==='+'||op==='-') p+=1;
+  if(op==='*'){
+    let a=parts[i-1], b=parts[i+1];
+    if(a!=='1' && b!=='1') p+=3;
+  }
+  if(op==='/'){
+    let b=parts[i+1];
+    if(b!=='1') p+=3;
+  }
+ }
+ return p;
+}
+function saveHistory(){
+ let hist=JSON.parse(localStorage.getItem('wm_history')||'[]');
+ hist.unshift({player:(localStorage.getItem('wm_player')||'Unbekannt'),
+   date:new Date().toLocaleString(),
+   mode:document.getElementById('mode').textContent,
+   combo:currentCombo,
+   points:points,
+   time:document.getElementById('timer').textContent
+ });
+ localStorage.setItem('wm_history',JSON.stringify(hist.slice(0,50)));
+}
+
+function showHistory(){
+ let hist=JSON.parse(localStorage.getItem('wm_history')||'[]');
+ let out='';
+ hist.forEach((h,i)=>{
+  out+=h.date+' | '+(h.player||'')+' | '+h.mode+' | Kombi '+h.combo+' | '+h.time+' | '+h.points+' P ';
+  out+='<button onclick="loadHistoryEntry('+i+')">Laden</button> ';
+  out+='<button onclick="deleteHistoryEntry('+i+')">Löschen</button><br>';
+ });
+ out+='<br><button onclick="clearHistory()">🗑 Historie löschen</button>';
+ document.getElementById('results').innerHTML=out||'Keine Historie vorhanden';
+}
+
+function applyCombo(){
+ let maxCombo=13983816;
+ if(maxTarget===100) maxCombo=1192052400;
+ if(maxTarget===144) maxCombo=11143364232;
+
+ let nr=parseInt(document.getElementById('comboInput').value);
+ if(!nr||nr<1||nr>maxCombo) return;
+
+ currentCombo=nr;
+ document.getElementById("comboInfo").innerHTML="Kombi-Nr.: "+currentCombo.toLocaleString('de-DE');
+
+ let safety=0;
+ while(safety<1000){
+   safety++;
+   let testDice=Array.from({length:6},()=>rnd(12));
+   let testTargets=combo(currentCombo,maxTarget);
+   let solved=0;
+   for(let t of testTargets){ if(findSolution(testDice,t)!==null) solved++; }
+   if(solved===6){
+      targets=testTargets; dice=testDice;
+      hits=0; points=0;
+      document.getElementById('hits').textContent=0;
+      document.getElementById('points').textContent=0;
+      render(); autoMarkDirectHits(); startTimer();
+      return;
+   }
+ }
+}
+
+let inputLocked=false;
+const LOCK_MS=500;
+
+function lockInput(){
+ if(inputLocked) return true;
+ inputLocked=true;
+ setTimeout(()=>inputLocked=false,LOCK_MS);
+ return false;
+}
+
+function setMode(max,name,btn){
+ document.querySelectorAll('.modeBtn').forEach(b=>b.classList.remove('activeMode'));
+ if(btn) btn.classList.add('activeMode');
+ maxTarget=max;
+ document.getElementById("mode").textContent=name;
+ loadPlayer();
+newRound();
+}
+
+function rnd(n){return Math.floor(Math.random()*n)+1;}
+
+
+function generateTargets(max){
+ let maxCombo=13983816;
+ if(max===100) maxCombo=1192052400;
+ if(max===144) maxCombo=11143364232;
+
+ currentCombo=Math.floor(Math.random()*maxCombo)+1;
+
+ document.getElementById("comboInfo").innerHTML=
+ "Kombi-Nr.: "+currentCombo.toLocaleString('de-DE');
+
+ return combo(currentCombo,max);
+}
+
+function generatePlayableRound(){
+ let safety=0;
+
+ while(safety<1000){
+   safety++;
+
+   let testDice=Array.from({length:6},()=>rnd(12));
+   let testTargets=generateTargets(maxTarget);
+
+   let solved=0;
+
+   for(let t of testTargets){
+      if(findSolution(testDice,t)!==null){
+         solved++;
+      }
+   }
+
+   if(solved===6){
+      return {dice:testDice,targets:testTargets};
+   }
+ }
+
+ alert("Keine vollständig lösbare Runde gefunden.");
+ return null;
+}
+
+function autoMarkDirectHits(){
+ hits=0;
+
+ targets.forEach((target,index)=>{
+   if(dice.includes(target)){
+      let el=document.getElementById("target"+index);
+      if(el){
+         el.classList.add("hit");
+         hits++;
+      }
+   }
+ });
+
+ document.getElementById("hits").textContent=hits;
+}
+
+function newRound(){ points=0; document.getElementById('points').textContent=0; startTimer();
+ hits=0;
+ document.getElementById("hits").textContent=0;
+ document.getElementById("results").innerHTML="";
+ document.getElementById("expr").textContent="Rechenweg...";
+
+ let round=generatePlayableRound();
+ if(!round) return;
+
+ targets=round.targets;
+ dice=round.dice;
+
+ render();
+ autoMarkDirectHits();
+}
+
+function render(){
+ let t=document.getElementById("targets");
+ t.innerHTML="";
+ targets.forEach((v,i)=>{
+   let d=document.createElement("div");
+   d.className="ball";
+   d.id="target"+i;
+   d.textContent=v;
+   t.appendChild(d);
+ });
+
+ let dr=document.getElementById("diceRow");
+ dr.innerHTML="";
+
+ dice.forEach(v=>{
+   let d=document.createElement("div");
+   d.className="dice";
+   d.textContent=v;
+   d.dataset.used="0";
+
+   d.onclick=function(){
+      if(lockInput()) return;
+      if(this.dataset.used==="1") return;
+
+      let expr=document.getElementById("expr");
+      if(expr.textContent==="Rechenweg...") expr.textContent="";
+
+      let last=expr.textContent.slice(-1);
+      if(expr.textContent!=="" && !["+","-","*","/"].includes(last)){
+          return; // erst Operator erforderlich
+      }
+
+      expr.textContent += v;
+      this.dataset.used="1";
+      this.classList.add("used");
+   };
+
+   dr.appendChild(d);
+ });
+}
+
+function addOp(op){
+ if(lockInput()) return;
+
+ let expr=document.getElementById("expr");
+ let txt=expr.textContent;
+
+ if(txt==="Rechenweg..." || txt==="") return;
+
+ let last=txt.slice(-1);
+
+ if(["+","-","*","/"].includes(last)) return;
+
+ expr.textContent += op;
+}
+
+function resetExpr(){
+ document.getElementById("expr").textContent="Rechenweg...";
+ document.querySelectorAll(".dice").forEach(d=>{
+   d.dataset.used="0";
+   d.classList.remove("used");
+ });
+}
+
+function checkExpr(){
+ if(hits>=6) return;
+
+ let txt=document.getElementById("expr").textContent;
+
+ try{
+   let val=Function("return "+txt)();
+   if(!isFinite(val)) return;
+
+   let result=Math.round(val*1000000)/1000000;
+
+   for(let i=0;i<targets.length;i++){
+      if(Math.abs(result-targets[i])<1e-6){
+
+         let tg=document.getElementById("target"+i);
+
+         if(!tg.classList.contains("hit")){
+            tg.classList.add("hit");
+            hits++;
+            document.getElementById("hits").textContent=hits;
+
+            points+=calcPoints(txt); document.getElementById('points').textContent=points; resetExpr();
+
+            if(hits>=6){
+               stopTimer(); saveHistory(); saveRanking(); document.getElementById("results").innerHTML="🎉 JACKPOT - Alle 6 Zielzahlen gefunden!<br>Zeit: "+document.getElementById("timer").textContent+"<br>Punkte: "+points;
+            }
+         }
+         return;
+      }
+   }
+ }catch(e){
+   return;
+ }
+}
+
+function evaluateExpression(nums,ops){
+ let n=[...nums],o=[...ops];
+ for(let i=0;i<o.length;){
+   if(o[i]=="*"||o[i]=="/"){
+      let v=o[i]=="*"?n[i]*n[i+1]:n[i]/n[i+1];
+      n.splice(i,2,v);o.splice(i,1);
+   } else i++;
+ }
+ let r=n[0];
+ for(let i=0;i<o.length;i++) r=o[i]=="+"?r+n[i+1]:r-n[i+1];
+ return r;
+}
+
+function combos(arr,len,start=0,c=[]){
+ if(c.length===len) return [c];
+ let r=[];
+ for(let i=start;i<arr.length;i++) r=r.concat(combos(arr,len,i+1,[...c,arr[i]]));
+ return r;
+}
+function perm(a){
+ if(a.length<=1) return [a];
+ let r=[];
+ for(let i=0;i<a.length;i++){
+  let rest=a.slice(0,i).concat(a.slice(i+1));
+  for(let p of perm(rest)) r.push([a[i],...p]);
+ }
+ return r;
+}
+function opComb(o,l){
+ if(l===0) return [[]];
+ let r=[];
+ for(let p of opComb(o,l-1)) for(let x of o) r.push([...p,x]);
+ return r;
+}
+function findSolution(dice,target){
+ let ops=["+","-","*","/"];
+ for(let l=2;l<=dice.length;l++)
+ for(let c of combos(dice,l))
+ for(let p of perm(c))
+ for(let os of opComb(ops,p.length-1)){
+   let v=evaluateExpression(p,os);
+   if(Math.abs(v-target)<1e-9){
+      let e=""+p[0];
+      for(let i=0;i<os.length;i++) e+=os[i]+p[i+1];
+      return e;
+   }
+ }
+ return null;
+}
+function autoSolve(){
+ let out="";
+ targets.forEach(t=>{
+   let s=findSolution(dice,t);
+   out += s ? "✅ "+t+" = "+s+"<br>" : "❌ "+t+" keine Lösung<br>";
+ });
+ document.getElementById("results").innerHTML=out;
+}
+loadPlayer();
+newRound();
+</script>
+
+</body></html>
